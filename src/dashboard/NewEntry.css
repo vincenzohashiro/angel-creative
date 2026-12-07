@@ -20,70 +20,125 @@
   min-height: 0;
 }
 
-/* ── Tabs — compact wrapping pills ───────────────── */
+/* ── Tabs — vertical grouped sidebar ─────────────── */
 
 .ne-tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 8px 10px;
+  flex-direction: column;
+  padding: 8px 6px 12px;
   background: var(--bg-deep);
-  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+  min-height: 0;
+  gap: 1px;
 }
 
-.ne-tabs::-webkit-scrollbar { display: none; }
+.ne-tab-section {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+  padding: 10px 8px 4px;
+  margin: 0;
+  opacity: 0.6;
+}
+.ne-tab-section:first-child { padding-top: 4px; }
 
 .ne-tab {
-  flex-shrink: 0;
-  padding: 4px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
   background: none;
-  border: 1px solid var(--line);
-  border-radius: 4px;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 0 4px 4px 0;
   color: var(--fg-dim);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-family: inherit;
+  font-size: 12.5px;
   cursor: pointer;
-  transition: color 0.1s, background 0.1s, border-color 0.1s;
+  transition: background 0.1s, color 0.1s, border-color 0.1s;
+  text-align: left;
+  width: 100%;
+  line-height: 1.4;
   white-space: nowrap;
-  line-height: 1.6;
 }
 
 .ne-tab:hover {
+  background: rgba(255,255,255,0.04);
   color: var(--fg-soft);
-  border-color: var(--fg-dim);
 }
 
-.ne-tab.is-active {
-  color: #fff;
-  background: var(--red);
-  border-color: var(--red);
-}
-
-/* ── Two-panel layout ─────────────────────────────── */
-
-.ne-body {
-  padding: 0;
-  flex: 1;
-  min-height: 0;
+.ne-tab-icon {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  opacity: 0.6;
+  transition: opacity 0.1s;
 }
+.ne-tab.is-active .ne-tab-icon { opacity: 1; }
+
+.ne-tab-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.07);
+  color: var(--fg-dim);
+  flex-shrink: 0;
+}
+
+/* Per-tab accent colors */
+.nt-client.is-active   { border-left-color: #4a9ede; color: #6ab0e8; background: rgba(74,158,222,0.08); }
+.nt-invoice.is-active  { border-left-color: #4a9e5e; color: #7cc08a; background: rgba(74,158,94,0.08); }
+.nt-campaign.is-active { border-left-color: #9b59b6; color: #c48fd4; background: rgba(155,89,182,0.08); }
+.nt-return.is-active   { border-left-color: #d4a84b; color: #d4a84b; background: rgba(212,168,75,0.08); }
+.nt-calllog.is-active  { border-left-color: #7a9eb5; color: #7a9eb5; background: rgba(122,158,181,0.08); }
+.nt-task.is-active     { border-left-color: #5ba4cf; color: #5ba4cf; background: rgba(91,164,207,0.08); }
+.nt-issue.is-active    { border-left-color: #e2222a; color: #e2636b; background: rgba(226,34,42,0.08); }
+.nt-reminder.is-active { border-left-color: #c9a84c; color: #c9a84c; background: rgba(201,168,76,0.08); }
+
+/* ── Three-panel layout: tabs | form | recent ─────── */
 
 .ne-layout {
   display: grid;
-  grid-template-columns: 3fr 2fr;
+  grid-template-columns: 148px 1fr 240px;
   flex: 1;
   min-height: 0;
 }
 
 .ne-form-panel {
-  padding: 14px;
+  padding: 0;
   border-right: 1px solid var(--line);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  min-height: 0;
+}
+
+/* ── Form header — colored identity strip ─────────── */
+
+.ne-form-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+  flex-shrink: 0;
+  background: var(--bg-alt);
+}
+
+.ne-form-head-icon {
+  display: flex;
+  align-items: center;
+  opacity: 0.9;
 }
 
 /* ── Recent panel ─────────────────────────────────── */
@@ -208,6 +263,7 @@
   align-items: start;
   align-content: space-between;
   flex: 1;
+  padding: 14px;
 }
 
 /* Row wrappers become invisible to grid — children become grid items */
@@ -398,8 +454,39 @@
   font-size: 11px;
 }
 
-@media (max-width: 700px) {
-  .ne-layout { grid-template-columns: 1fr; }
-  .ne-recent-panel { border-top: 1px solid var(--line); border-right: none; }
+@media (max-width: 768px) {
+  .ne-layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .ne-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    padding: 6px 8px;
+    gap: 3px;
+  }
+  .ne-tab-section { display: none; }
+  .ne-tab {
+    flex-direction: column;
+    padding: 6px 8px;
+    border-left: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 4px;
+    font-size: 10px;
+    gap: 3px;
+    min-width: 48px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .nt-client.is-active,
+  .nt-invoice.is-active,
+  .nt-campaign.is-active,
+  .nt-return.is-active,
+  .nt-calllog.is-active,
+  .nt-task.is-active,
+  .nt-issue.is-active,
+  .nt-reminder.is-active { border-left-color: transparent; border-bottom-color: currentColor; }
+  .ne-tab-count { display: none; }
+  .ne-recent-panel { display: none; }
   .ne-form-panel { border-right: none; }
 }

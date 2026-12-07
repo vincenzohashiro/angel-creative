@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { useCRM } from './CRMContext'
 import type { View } from './Dashboard'
 import type { ClientStatus, InvoiceStatus, CampaignStatus, ReturnReason, Priority, TaskStatus, IssueStatus } from './types'
@@ -6,15 +6,32 @@ import './NewEntry.css'
 
 type Tab = 'client' | 'invoice' | 'campaign' | 'return' | 'calllog' | 'task' | 'issue' | 'reminder'
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'client',   label: 'Client'      },
-  { id: 'invoice',  label: 'Invoice'     },
-  { id: 'campaign', label: 'Campaign'    },
-  { id: 'return',   label: 'Return Call' },
-  { id: 'calllog',  label: 'Call Log'    },
-  { id: 'task',     label: 'Task'        },
-  { id: 'issue',    label: 'Issue'       },
-  { id: 'reminder', label: 'Reminder'    },
+type TabDef = { id: Tab; label: string; colorClass: string; icon: JSX.Element }
+
+const TAB_GROUPS: { heading: string; tabs: TabDef[] }[] = [
+  {
+    heading: 'CRM',
+    tabs: [
+      { id: 'client',   label: 'Client',     colorClass: 'nt-client',   icon: <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="4" r="2.2" stroke="currentColor" strokeWidth="1.3"/><path d="M1.5 11.5c0-2.76 2.24-5 5-5s5 2.24 5 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg> },
+      { id: 'invoice',  label: 'Invoice',    colorClass: 'nt-invoice',  icon: <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="2" y="1.5" width="9" height="10" rx="1.2" stroke="currentColor" strokeWidth="1.3"/><path d="M4.5 5h4M4.5 7h4M4.5 9h2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg> },
+      { id: 'campaign', label: 'Campaign',   colorClass: 'nt-campaign', icon: <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 5H4L10 2V11L4 8H2V5Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M4 8V11" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg> },
+    ],
+  },
+  {
+    heading: 'Activity',
+    tabs: [
+      { id: 'return',   label: 'Return Call', colorClass: 'nt-return',   icon: <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M9 2H5C3.3 2 2 3.3 2 5v2c0 1.7 1.3 3 3 3h1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><path d="M8 8l2.5 2-2.5 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg> },
+      { id: 'calllog',  label: 'Call Log',    colorClass: 'nt-calllog',  icon: <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="1.5" width="10" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M4 5h5M4 7h5M4 9h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg> },
+    ],
+  },
+  {
+    heading: 'Tracking',
+    tabs: [
+      { id: 'task',     label: 'Task',        colorClass: 'nt-task',     icon: <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="1.5" width="10" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M4 6.5l2 2 3.5-3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg> },
+      { id: 'issue',    label: 'Issue',       colorClass: 'nt-issue',    icon: <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1.5L12 11.5H1L6.5 1.5Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M6.5 5.5v2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><circle cx="6.5" cy="9.5" r="0.65" fill="currentColor"/></svg> },
+      { id: 'reminder', label: 'Reminder',    colorClass: 'nt-reminder', icon: <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1a3.5 3.5 0 0 1 3.5 3.5c0 2-.8 3.2-.8 4H3.8c0-.8-.8-2-.8-4A3.5 3.5 0 0 1 6.5 1Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M5.2 8.5v.3a1.3 1.3 0 0 0 2.6 0v-.3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg> },
+    ],
+  },
 ]
 
 const RETURN_REASONS: ReturnReason[] = ['Dead Air','Customer Service','Wrong Number','Duplicate','Under Duration','Other']
@@ -42,29 +59,43 @@ export default function NewEntry({ navigate }: { navigate: (v: View) => void }) 
       {success && <div className="ne-success">{success}</div>}
 
       <div className="ne-card">
-        <div className="ne-tabs">
-          {TABS.map(t => (
-            <button key={t.id} className={`ne-tab${tab === t.id ? ' is-active' : ''}`} onClick={() => setTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="ne-body">
-          <div className="ne-layout">
-            <div className="ne-form-panel">
-              {tab === 'client'   && <ClientForm   crm={crm} flash={flash} navigate={navigate} />}
-              {tab === 'invoice'  && <InvoiceForm  crm={crm} flash={flash} navigate={navigate} />}
-              {tab === 'campaign' && <CampaignForm crm={crm} flash={flash} navigate={navigate} />}
-              {tab === 'return'   && <ReturnForm   crm={crm} flash={flash} navigate={navigate} />}
-              {tab === 'calllog'  && <CallLogForm  crm={crm} flash={flash} navigate={navigate} />}
-              {tab === 'task'     && <TaskForm     crm={crm} flash={flash} navigate={navigate} />}
-              {tab === 'issue'    && <IssueForm    crm={crm} flash={flash} navigate={navigate} />}
-              {tab === 'reminder' && <ReminderForm crm={crm} flash={flash} navigate={navigate} />}
-            </div>
-            <div className="ne-recent-panel">
-              <RecentPanel tab={tab} crm={crm} />
-            </div>
+        <div className="ne-layout">
+          <nav className="ne-tabs">
+            {TAB_GROUPS.map(group => (
+              <div key={group.heading}>
+                <p className="ne-tab-section">{group.heading}</p>
+                {group.tabs.map(t => {
+                  const count = t.id === 'task'     ? crm.tasks.filter(x => x.status !== 'Done').length
+                              : t.id === 'issue'    ? crm.issues.filter(x => x.status !== 'Resolved').length
+                              : t.id === 'reminder' ? crm.reminders.filter(x => !x.doneAt).length
+                              : 0
+                  return (
+                    <button
+                      key={t.id}
+                      className={`ne-tab ${t.colorClass}${tab === t.id ? ' is-active' : ''}`}
+                      onClick={() => setTab(t.id)}
+                    >
+                      <span className="ne-tab-icon">{t.icon}</span>
+                      {t.label}
+                      {count > 0 && <span className="ne-tab-count">{count}</span>}
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
+          </nav>
+          <div className="ne-form-panel" data-tab={tab}>
+            {tab === 'client'   && <ClientForm   crm={crm} flash={flash} navigate={navigate} />}
+            {tab === 'invoice'  && <InvoiceForm  crm={crm} flash={flash} navigate={navigate} />}
+            {tab === 'campaign' && <CampaignForm crm={crm} flash={flash} navigate={navigate} />}
+            {tab === 'return'   && <ReturnForm   crm={crm} flash={flash} navigate={navigate} />}
+            {tab === 'calllog'  && <CallLogForm  crm={crm} flash={flash} navigate={navigate} />}
+            {tab === 'task'     && <TaskForm     crm={crm} flash={flash} navigate={navigate} />}
+            {tab === 'issue'    && <IssueForm    crm={crm} flash={flash} navigate={navigate} />}
+            {tab === 'reminder' && <ReminderForm crm={crm} flash={flash} navigate={navigate} />}
+          </div>
+          <div className="ne-recent-panel">
+            <RecentPanel tab={tab} crm={crm} />
           </div>
         </div>
       </div>
@@ -90,6 +121,15 @@ function Field({ label, children, className }: { label: string; children: React.
 function Badge({ status }: { status: string }) {
   const cls = status.toLowerCase().replace(/\s+/g, '-')
   return <span className={`ne-recent-badge nr-${cls}`}>{status}</span>
+}
+
+function FormHead({ icon, label, color }: { icon: React.ReactNode; label: string; color: string }) {
+  return (
+    <div className="ne-form-head" style={{ color }}>
+      <span className="ne-form-head-icon">{icon}</span>
+      {label}
+    </div>
+  )
 }
 
 function RecentPanel({ tab, crm }: { tab: Tab; crm: CRM }) {
@@ -389,7 +429,9 @@ function ClientForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) => 
   }
 
   return (
-    <form className="ne-form" onSubmit={submit}>
+    <>
+      <FormHead icon={<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="5" r="2.8" stroke="currentColor" strokeWidth="1.4"/><path d="M2 14c0-3.04 2.46-5.5 5.5-5.5S13 10.96 13 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>} label="New Client" color="#4a9ede" />
+      <form className="ne-form" onSubmit={submit}>
       {err && <p className="ne-error">{err}</p>}
       <div className="db-field-row">
         <Field label="Name / Company *">
@@ -441,6 +483,7 @@ function ClientForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) => 
         <button type="submit" className="db-btn">Add Client</button>
       </div>
     </form>
+    </>
   )
 }
 
@@ -468,7 +511,9 @@ function InvoiceForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) =>
   }
 
   return (
-    <form className="ne-form" onSubmit={submit}>
+    <>
+      <FormHead icon={<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><rect x="2.5" y="1.5" width="10" height="12" rx="1.5" stroke="currentColor" strokeWidth="1.4"/><path d="M5 6h5M5 8.5h5M5 11h3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>} label="New Invoice" color="#7cc08a" />
+      <form className="ne-form" onSubmit={submit}>
       {err && <p className="ne-error">{err}</p>}
       <div className="db-field-row">
         <Field label="Client *">
@@ -503,6 +548,7 @@ function InvoiceForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) =>
         <button type="submit" className="db-btn">Create Invoice</button>
       </div>
     </form>
+    </>
   )
 }
 
@@ -530,7 +576,9 @@ function CampaignForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) =
   }
 
   return (
-    <form className="ne-form" onSubmit={submit}>
+    <>
+      <FormHead icon={<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2 6H4.5L11.5 2.5V12.5L4.5 9H2V6Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/><path d="M4.5 9V12.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>} label="New Campaign" color="#c48fd4" />
+      <form className="ne-form" onSubmit={submit}>
       {err && <p className="ne-error">{err}</p>}
       <div className="db-field-row">
         <Field label="Client *">
@@ -567,6 +615,7 @@ function CampaignForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) =
         <button type="submit" className="db-btn">Add Campaign</button>
       </div>
     </form>
+    </>
   )
 }
 
@@ -593,7 +642,9 @@ function ReturnForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) => 
   }
 
   return (
-    <form className="ne-form" onSubmit={submit}>
+    <>
+      <FormHead icon={<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M10.5 2.5H6C4.1 2.5 2.5 4.1 2.5 6v2c0 1.9 1.6 3.5 3.5 3.5h1.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/><path d="M9.5 9.5l3 2.5-3 2.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>} label="Return Call" color="#d4a84b" />
+      <form className="ne-form" onSubmit={submit}>
       {err && <p className="ne-error">{err}</p>}
       <div className="ne-sla-notice">
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#d4a84b" strokeWidth="1.4"/><path d="M7 4.5V7.5" stroke="#d4a84b" strokeWidth="1.4" strokeLinecap="round"/><circle cx="7" cy="9.5" r="0.6" fill="#d4a84b"/></svg>
@@ -634,6 +685,7 @@ function ReturnForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) => 
         <button type="submit" className="db-btn">Log Return Call</button>
       </div>
     </form>
+    </>
   )
 }
 
@@ -700,7 +752,9 @@ function TaskForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) => vo
   }
 
   return (
-    <form className="ne-form" onSubmit={submit}>
+    <>
+      <FormHead icon={<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><rect x="1.5" y="1.5" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.4"/><path d="M4.5 7.5l2.5 2.5L11 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>} label="New Task" color="#5ba4cf" />
+      <form className="ne-form" onSubmit={submit}>
       {err && <p className="ne-error">{err}</p>}
       <Field label="Title *" className="ne-span-full">
         <input className="db-input" value={f.title} onChange={e => setF(p => ({ ...p, title: e.target.value }))} />
@@ -737,6 +791,7 @@ function TaskForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) => vo
         <button type="submit" className="db-btn">Create Task</button>
       </div>
     </form>
+    </>
   )
 }
 
@@ -781,7 +836,9 @@ function CallLogForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) =>
   }
 
   return (
-    <form className="ne-form" onSubmit={submit}>
+    <>
+      <FormHead icon={<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><rect x="1.5" y="1.5" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.4"/><path d="M4.5 5.5h6M4.5 7.5h6M4.5 9.5h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>} label="Call Log Entry" color="#7a9eb5" />
+      <form className="ne-form" onSubmit={submit}>
       {err && <p className="ne-error">{err}</p>}
       <div className="db-field-row">
         <Field label="Buyer / Client *">
@@ -839,6 +896,7 @@ function CallLogForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) =>
         <button type="submit" className="db-btn">Add to Call Log</button>
       </div>
     </form>
+    </>
   )
 }
 
@@ -864,7 +922,9 @@ function IssueForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) => v
   }
 
   return (
-    <form className="ne-form" onSubmit={submit}>
+    <>
+      <FormHead icon={<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M7.5 1.5L13.5 13H1.5L7.5 1.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/><path d="M7.5 6v3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/><circle cx="7.5" cy="11" r="0.75" fill="currentColor"/></svg>} label="Log Issue" color="#e2636b" />
+      <form className="ne-form" onSubmit={submit}>
       {err && <p className="ne-error">{err}</p>}
       <Field label="Title *" className="ne-span-full">
         <input className="db-input" value={f.title} onChange={e => setF(p => ({ ...p, title: e.target.value }))} />
@@ -891,6 +951,7 @@ function IssueForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) => v
         <button type="submit" className="db-btn">Log Issue</button>
       </div>
     </form>
+    </>
   )
 }
 
@@ -915,7 +976,9 @@ function ReminderForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) =
   }
 
   return (
-    <form className="ne-form" onSubmit={submit}>
+    <>
+      <FormHead icon={<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M7.5 1.5a4.5 4.5 0 0 1 4.5 4.5c0 2.5-1 4-1 5H4s-1-2.5-1-5a4.5 4.5 0 0 1 4.5-4.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/><path d="M6 11v.5a1.5 1.5 0 0 0 3 0V11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>} label="New Reminder" color="#c9a84c" />
+      <form className="ne-form" onSubmit={submit}>
       {err && <p className="ne-error">{err}</p>}
       <Field label="Title *" className="ne-span-full">
         <input className="db-input" value={title} onChange={e => setTitle(e.target.value)} autoFocus />
@@ -936,5 +999,6 @@ function ReminderForm({ crm, flash, navigate }: { crm: CRM; flash: (m: string) =
         <button type="submit" className="db-btn">Save Reminder</button>
       </div>
     </form>
+    </>
   )
 }
